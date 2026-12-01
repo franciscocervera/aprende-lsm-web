@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import {WordPracticeEngine,createStagePlan} from '../assets/js/word-engine.js';
+import {buildWordReference} from '../assets/js/references.js';
+import {compareStatic,frameChange} from '../assets/js/geometry.js';
+const base=new URL('../',import.meta.url);
+const catalog=JSON.parse(readFileSync(new URL('../data/lessons.json',import.meta.url)));
+const status=JSON.parse(readFileSync(new URL('../data/reference-status.json',import.meta.url)));
+let checked=0;
+for(const module of catalog.modules){for(const lesson of module.lessons){if(!status.precomputed.includes(lesson.id))continue;
+ const ref=JSON.parse(readFileSync(new URL(`../assets/references/${lesson.id}.json`,import.meta.url)));
+ assert.ok(ref.keys.length>=4,lesson.id);assert.ok(ref.keys.every(f=>Object.values(f.hands).every(h=>h.points.length===21&&h.flex.length===10)),lesson.id);
+ const plan=createStagePlan(ref.keys,lesson.validation?.stages??3);
+ assert.ok(plan.length>=3&&plan.length<=6,lesson.id);
+ const engine=new WordPracticeEngine(ref.keys,lesson.tolerance,true,lesson.validation);
+ assert.equal(engine.stage,'START');assert.equal(engine.progress,0);engine.update(100,{timeMs:100,hands:{}});assert.equal(engine.stage,'START');
+ checked++;
+}}
+assert.equal(checked,status.precomputed.length);
+const landmarks=Array.from({length:21},(_,i)=>({x:.2+i*.02,y:.1+i*.02}));landmarks[9]={x:.5,y:.5};
+const match=compareStatic(landmarks,landmarks);assert.equal(match.correct,true);assert.equal(match.progress,100);
+const a={timeMs:0,hands:{Left:{points:Array.from({length:21},(_,i)=>[i*4,i*2]),flex:Array(10).fill(20)}}};
+const b={timeMs:100,hands:{Left:{points:Array.from({length:21},(_,i)=>[i*4+10,i*2+5]),flex:Array(10).fill(20)}}};assert.ok(frameChange(a,b)>0);
+console.log(`OK: ${checked} referencias de palabras, planes de etapas, motores y comparación estática.`);

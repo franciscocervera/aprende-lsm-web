@@ -1,0 +1,8 @@
+{
+  "name": "aprende-lsm-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/engines.mjs && node tests/static-recognition.mjs && node tests/static-reference-input.mjs && node tests/phase-colors.mjs"
+  }
+}
